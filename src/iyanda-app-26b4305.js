@@ -297,7 +297,7 @@ async function syncUser(u,s){
  $('#aiStatus').textContent=user?'Signed in · private chat':'Sign in to start a private conversation';
  if(user){
   const fallbackName=user.user_metadata?.full_name||user.email?.split('@')[0]||'';const {data:profile}=await supabase.from('profiles').upsert({user_id:user.id,display_name:fallbackName,phone:user.user_metadata?.phone||null},{onConflict:'user_id'}).select('display_name,phone,country_code,country_name,region,city,postal_code,preferred_currency,timezone,locale').single();
-  const messengerName=profile?.display_name||fallbackName||'Iyanda One member';const {error:messengerProfileError}=await supabase.from('messenger_profiles').upsert({user_id:user.id,display_name:messengerName,discoverable:true},{onConflict:'user_id'});if(messengerProfileError)console.warn('Messenger profile setup:',messengerProfileError.message);$('#profileName').value=profile?.display_name||fallbackName;$('#profilePhone').value=profile?.phone||user.user_metadata?.phone||'';$('#profileCountry').value=profile?.country_code||'NG';$('#profileRegion').value=profile?.region||'';$('#profileCity').value=profile?.city||'';$('#profilePostal').value=profile?.postal_code||'';$('#profileCurrency').value=profile?.preferred_currency||'NGN';$('#profileTimezone').value=profile?.timezone||'Africa/Lagos';$('#accountVerification').textContent=user.email_confirmed_at?'Email verified':'Email verification pending — check your inbox for the verification link.';$('#accountBtn').textContent=user.email?.split('@')[0]||'Account';await loadCustomerAddresses();await loadCustomerOrders();await loadCustomerDashboardSummary();await loadCustomerSupportHistory();await loadMarketplaceAlerts();await loadSellerApplication();await loadRetentionPreference();if(isAdmin())await loadPromoAdmin();
+  const messengerName=profile?.display_name||fallbackName||'Iyanda One member';const {error:messengerProfileError}=await supabase.from('messenger_profiles').upsert({user_id:user.id,display_name:messengerName,discoverable:true},{onConflict:'user_id',ignoreDuplicates:true});if(messengerProfileError)console.warn('Messenger profile setup:',messengerProfileError.message);$('#profileName').value=profile?.display_name||fallbackName;$('#profilePhone').value=profile?.phone||user.user_metadata?.phone||'';$('#profileCountry').value=profile?.country_code||'NG';$('#profileRegion').value=profile?.region||'';$('#profileCity').value=profile?.city||'';$('#profilePostal').value=profile?.postal_code||'';$('#profileCurrency').value=profile?.preferred_currency||'NGN';$('#profileTimezone').value=profile?.timezone||'Africa/Lagos';$('#accountVerification').textContent=user.email_confirmed_at?'Email verified':'Email verification pending — check your inbox for the verification link.';$('#accountBtn').textContent=user.email?.split('@')[0]||'Account';await loadCustomerAddresses();await loadCustomerOrders();await loadCustomerDashboardSummary();await loadCustomerSupportHistory();await loadMarketplaceAlerts();await loadSellerApplication();await loadRetentionPreference();if(isAdmin())await loadPromoAdmin();
   if(isAdmin()){$('#admin').classList.add('show');renderAdmin();loadFarmOperations();loadDeliveryZonesAdmin();loadDispatchAdmin();loadStage4Logistics();loadDeliveryPartnerApplicationsAdmin();loadDeliveryPartnersAdmin();loadGlobalTradeAdmin();loadGlobalTradeQuoteAdmin();loadGlobalTradeShippingAdmin()}
   const {data:rewards}=await supabase.from('reward_transactions').select('points').eq('user_id',user.id);
   const points=(rewards||[]).reduce((s,r)=>s+r.points,0);availableRewardPoints=points;$('#redeemRewardHint').textContent='Available: '+points.toLocaleString('en-NG')+' points (₦'+points.toLocaleString('en-NG')+'). Minimum redemption: 500 points.';$('#pointsSummary').textContent='Your Iyanda Rewards balance: '+points.toLocaleString('en-NG')+' points (₦'+points.toLocaleString('en-NG')+' value). Minimum redemption: 500 points (₦500).';$('#loyaltyPointsDisplay').textContent=points.toLocaleString('en-NG')+' points · ₦'+points.toLocaleString('en-NG')+' available on eligible NGN orders';
@@ -1083,6 +1083,8 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   const {data,error}=await supabase.from('messenger_profiles').select('user_id,display_name,discoverable').eq('discoverable',true).neq('user_id',user.id).order('display_name').limit(100);
   if(error){notice('Unable to load members: '+error.message);return}
   state.profiles=data||[];
+  const {data:ownProfile}=await supabase.from('messenger_profiles').select('discoverable').eq('user_id',user.id).maybeSingle();
+  $m('messengerDiscoverable').checked=ownProfile?.discoverable===true;
   renderPeople();
  }
  function renderPeople(){
@@ -1129,22 +1131,23 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   if(readError)console.warn('Messenger read marker:',readError.message);
   await loadInbox();
   state.channel=supabase.channel('iyanda-messenger-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_messages',filter:'conversation_id=eq.'+id},payload=>{
-   const msg=payload.new;if(msg.sender_id===user?.id)return;appendMessage(msg);supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
-   loadInbox();
+   const msg=payload.new;if(msg.sender_id===user?.id)return;appendMessage(msg);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
+   await loadInbox();
   }).subscribe();
  }
  function appendMessage(m){
   const box=$m('messengerMessages');if(!box)return;
   if(box.querySelector('[data-message="'+m.id+'"]'))return;
+  const empty=box.querySelector('[data-empty-messages]');if(empty)empty.remove();
   const mine=m.sender_id===user?.id,el=document.createElement('div');el.className='messenger-bubble'+(mine?' mine':'');el.dataset.message=m.id;
-  el.innerHTML='<div>'+esc(m.body).replace(/\\n/g,'<br>')+'</div><time>'+esc(dateLabel(m.created_at))+(mine?' · Sent':'')+'</time>';
+  el.innerHTML='<div>'+esc(m.body).replace(/\n/g,'<br>')+'</div><time>'+esc(dateLabel(m.created_at))+(mine?' · Sent':'')+'</time>';
   box.appendChild(el);box.scrollTop=box.scrollHeight;
  }
  async function loadMessages(){
   const box=$m('messengerMessages');box.innerHTML='<p class="muted">Loading messages…</p>';
   const {data,error}=await supabase.from('messenger_messages').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',state.activeId).order('created_at',{ascending:true}).limit(200);
   if(error){box.innerHTML='';notice('Unable to load messages: '+error.message);return}
-  box.innerHTML='';(data||[]).forEach(appendMessage);if(!data?.length)box.innerHTML='<p class="muted" style="text-align:center">This is the beginning of your conversation.</p>';
+  box.innerHTML='';(data||[]).forEach(appendMessage);if(!data?.length)box.innerHTML='<p class="muted" data-empty-messages style="text-align:center">This is the beginning of your conversation.</p>';
  }
  async function sendMessage(event){
   event.preventDefault();if(!requireAuth()||!state.activeId)return;
@@ -1153,10 +1156,11 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   const {data,error}=await supabase.from('messenger_messages').insert({conversation_id:state.activeId,sender_id:user.id,body}).select('id,conversation_id,sender_id,body,created_at').single();
   submit.disabled=false;
   if(error){notice('Message not sent: '+error.message);return}
-  input.value='';appendMessage(data);await loadInbox();
+  input.value='';appendMessage(data);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',state.activeId).eq('user_id',user.id);await loadInbox();
  }
  function resetForSignOut(){clearChannel();clearInboxChannel();state.activeId=null;state.peerId=null;setChatVisible(false);$m('messengerInbox').innerHTML='<p class="muted">Sign in to view your conversations.</p>';$m('messengerPeopleResults').innerHTML='';$m('messengerMenuUnread').hidden=true;notice('Sign in to use Messenger.')}
  $m('messengerPeopleSearch').addEventListener('input',renderPeople);
+ $m('messengerDiscoverable').addEventListener('change',async e=>{if(!requireAuth())return;const value=e.target.checked;const {error}=await supabase.from('messenger_profiles').update({discoverable:value,updated_at:new Date().toISOString()}).eq('user_id',user.id);if(error){e.target.checked=!value;notice('Could not update your visibility: '+error.message);return}notice(value?'Other members can now find you.':'You are hidden from new member searches.');});
  $m('messengerPeopleResults').addEventListener('click',e=>{const b=e.target.closest('[data-peer]');if(b)openPeer(b.dataset.peer)});
  $m('messengerInbox').addEventListener('click',e=>{const b=e.target.closest('[data-conversation]');if(!b)return;const row=state.members.find(x=>x.id===b.dataset.conversation);openConversation(b.dataset.conversation,row?.peer)});
  $m('messengerComposer').addEventListener('submit',sendMessage);
