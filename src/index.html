@@ -2190,7 +2190,7 @@ id="dispatchAdmin">
     <div id="messengerChatActive" hidden>
      <div class="messenger-chat-head"><div><strong id="messengerChatName">Conversation</strong><div class="muted" id="messengerChatStatus">Private conversation</div></div><button type="button" id="messengerBack" class="messenger-small-btn">Back to inbox</button></div>
      <div id="messengerMessages" class="messenger-messages" aria-live="polite"></div>
-     <form id="messengerComposer" class="messenger-composer"><textarea id="messengerMessageInput" rows="2" maxlength="4000" placeholder="Write a message…" required></textarea><button class="btn" type="submit">Send</button></form>
+     <div class="messenger-attach-tools"><button type="button" class="messenger-small-btn" id="messengerAttachImage">＋ Image</button><button type="button" class="messenger-small-btn" id="messengerAttachVideo">＋ Video</button><button type="button" class="messenger-small-btn" id="messengerAttachDocument">＋ Document</button><button type="button" class="messenger-small-btn" id="messengerRecordVoice">🎙 Voice note</button><span class="muted" id="messengerUploadStatus" role="status"></span></div><input type="file" id="messengerImageFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden><input type="file" id="messengerVideoFile" accept="video/mp4,video/webm,video/quicktime" hidden><input type="file" id="messengerDocumentFile" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden><form id="messengerComposer" class="messenger-composer"><textarea id="messengerMessageInput" rows="2" maxlength="4000" placeholder="Write a message or add a caption…"></textarea><button class="btn" type="submit">Send</button></form>
      <div class="muted messenger-privacy-note">Messages are private to conversation members under Iyanda One's database access controls.</div>
     </div>
    </section>
@@ -2271,4 +2271,4 @@ id="dispatchAdmin">
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="/posthog-init.js" defer></script>
 <script type="module" src="/iyanda-app-26b4305.js"></script>
-</body></html>
+</body></html><style>#messengerSection .messenger-attach-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 0 4px}#messengerSection .messenger-attachment{display:block;max-width:min(100%,420px);margin-top:8px;border-radius:12px;overflow:hidden}#messengerSection .messenger-attachment img,#messengerSection .messenger-attachment video{display:block;max-width:100%;max-height:300px;border-radius:10px}#messengerSection .messenger-attachment audio{max-width:100%}#messengerSection .messenger-file-link{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border,rgba(30,70,45,.2));border-radius:10px;color:inherit;text-decoration:none}</style>
