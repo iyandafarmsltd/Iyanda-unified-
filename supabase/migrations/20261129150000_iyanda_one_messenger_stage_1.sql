@@ -254,4 +254,7 @@ begin
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='messenger_conversations') then
     alter publication supabase_realtime add table public.messenger_conversations;
   end if;
-end $$;
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='messenger_conversation_members') then
+    alter publication supabase_realtime add table public.messenger_conversation_members;
+  end if;
+end $;
