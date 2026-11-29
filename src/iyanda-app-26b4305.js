@@ -1146,7 +1146,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
  }
  async function loadMessages(){
   const box=$m('messengerMessages');box.innerHTML='<p class="muted">Loading messages…</p>';
-  const {data,error}=await supabase.from('messenger_messages').select('id,conversation_id,sender_id,body,created_at,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,duration_ms').eq('conversation_id',state.activeId).order('created_at',{ascending:true}).limit(200);
+  const {data,error}=await supabase.from('messenger_messages').select('id,conversation_id,sender_id,body,created_at,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,duration_ms,reply_to_message_id').eq('conversation_id',state.activeId).order('created_at',{ascending:true}).limit(200);
   if(error){box.innerHTML='';notice('Unable to load messages: '+error.message);return}
   box.innerHTML='';for(const message of (data||[])){await appendMessage(message)}if(!data?.length)box.innerHTML='<p class="muted" data-empty-messages style="text-align:center">This is the beginning of your conversation.</p>';
  }
