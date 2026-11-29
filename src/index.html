@@ -2312,3 +2312,51 @@ id="dispatchAdmin">
 <script src="/posthog-init.js" defer></script>
 <script type="module" src="/iyanda-app-26b4305.js"></script>
 </body></html><style>#messengerSection .messenger-attach-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 0 4px}#messengerSection .messenger-attachment{display:block;max-width:min(100%,420px);margin-top:8px;border-radius:12px;overflow:hidden}#messengerSection .messenger-attachment img,#messengerSection .messenger-attachment video{display:block;max-width:100%;max-height:300px;border-radius:10px}#messengerSection .messenger-attachment audio{max-width:100%}#messengerSection .messenger-file-link{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border,rgba(30,70,45,.2));border-radius:10px;color:inherit;text-decoration:none}</style>
+
+<style>
+/* IYANDA MESSENGER STAGE 5 RESPONSIVE + ACCESSIBILITY */
+#messengerSection{min-width:0;scroll-margin-top:84px}
+#messengerSection .messenger-shell{min-width:0;align-items:stretch}
+#messengerSection .messenger-sidebar,#messengerSection .messenger-chat{min-width:0}
+#messengerSection .messenger-messages{overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-gutter:stable}
+#messengerSection .messenger-composer{gap:10px}
+#messengerSection .messenger-composer textarea{min-width:0;overflow-wrap:anywhere}
+#messengerSection button,#messengerSection input,#messengerSection textarea,#messengerSection select{touch-action:manipulation}
+#messengerSection button:focus-visible,#messengerSection a:focus-visible,#messengerSection input:focus-visible,#messengerSection textarea:focus-visible,#messengerSection select:focus-visible{outline:3px solid #d7ad48;outline-offset:2px}
+#messengerSection .messenger-small-btn,#messengerSection .messenger-composer button{min-height:40px}
+@media(min-width:761px){
+ #messengerSection .messenger-shell{grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:18px}
+ #messengerSection .messenger-sidebar{max-height: min(76vh,820px);overflow:auto;overscroll-behavior:contain}
+ #messengerSection .messenger-chat{height:min(76vh,820px);min-height:560px}
+ #messengerSection .messenger-messages{max-height:none;min-height:0;flex:1}
+}
+@media(max-width:760px){
+ #messengerSection .wrap{padding-left:12px!important;padding-right:12px!important}
+ #messengerSection .messenger-shell{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}
+ #messengerSection .messenger-sidebar{max-height:38dvh;min-height:180px;padding:12px}
+ #messengerSection .messenger-chat{height: min(68dvh,680px);min-height:420px;border-radius:14px}
+ #messengerSection .messenger-messages{flex:1;min-height:0;max-height:none;padding:12px;overscroll-behavior-y:contain}
+ #messengerSection .messenger-bubble{max-width:88%}
+ #messengerSection .messenger-chat-head{padding:11px 12px;align-items:flex-start;flex-wrap:wrap}
+ #messengerSection .messenger-chat-head .messenger-stage4-actions{gap:5px}
+ #messengerSection .messenger-small-btn{min-height:42px;padding:8px 10px}
+ #messengerSection .messenger-composer{position:sticky;bottom:0;padding:9px;gap:7px;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+ #messengerSection .messenger-composer textarea{min-height:46px;max-height:112px;padding:10px}
+ #messengerSection .messenger-composer button{min-width:68px;min-height:46px}
+ #messengerSection .messenger-attach-tools{gap:7px}
+ #messengerSection .messenger-attach-tools .messenger-small-btn{flex:1 1 calc(50% - 7px)}
+ #messengerSection .messenger-stage4-top{margin:12px 0 14px;padding:10px}
+ #messengerSection .messenger-stage4-top .messenger-stage4-actions{display:flex;flex-wrap:wrap}
+ #messengerSection .messenger-stage4-top .messenger-small-btn{flex:1 1 145px}
+ #messengerSection .messenger-group-tools{align-items:flex-start}
+}
+@media(max-width:380px){
+ #messengerSection .messenger-chat{height:64dvh;min-height:390px}
+ #messengerSection .messenger-chat-head .messenger-stage4-actions{width:100%}
+ #messengerSection .messenger-chat-head .messenger-small-btn{flex:1}
+ #messengerSection .messenger-bubble{max-width:94%}
+}
+@media(prefers-reduced-motion:reduce){
+ #messengerSection *,#messengerSection *::before,#messengerSection *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
