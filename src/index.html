@@ -2182,13 +2182,23 @@ id="dispatchAdmin">
     <input id="messengerPeopleSearch" type="search" placeholder="Search members by name" autocomplete="off">
     <div id="messengerPeopleResults" class="messenger-people"></div>
     <label class="messenger-privacy-toggle"><input id="messengerDiscoverable" type="checkbox" checked> Let other members find me</label>
+    <div class="messenger-stage4-settings">
+     <strong>Privacy & presence</strong>
+     <label for="messengerOnlineVisibility">Who can see when I'm online</label>
+     <select id="messengerOnlineVisibility"><option value="everyone">Everyone</option><option value="nobody">Nobody</option></select>
+     <label for="messengerMessagePrivacy">Who can start a new chat</label>
+     <select id="messengerMessagePrivacy"><option value="everyone">Everyone</option><option value="existing_chats">Existing conversations only</option><option value="nobody">Nobody</option></select>
+     <button type="button" class="messenger-small-btn" id="messengerSavePrivacy">Save privacy settings</button>
+     <button type="button" class="messenger-small-btn" id="messengerShowBlocked">Manage blocked members</button>
+     <div id="messengerBlockedList" hidden></div>
+    </div>
     <div class="messenger-panel-head" style="margin-top:16px"><strong>Inbox</strong><span class="muted" id="messengerInboxCount"></span></div>
     <div id="messengerInbox" class="messenger-inbox"><p class="muted">Sign in to view your conversations.</p></div>
    </aside>
    <section class="messenger-chat" aria-label="Chat conversation">
     <div id="messengerChatEmpty" class="messenger-empty"><div style="font-size:38px">💬</div><h2>Your conversations, in one place</h2><p>Choose a member to start a private chat, or open an existing conversation.</p></div>
     <div id="messengerChatActive" hidden>
-     <div class="messenger-chat-head"><div><strong id="messengerChatName">Conversation</strong><div class="muted" id="messengerChatStatus">Private conversation</div></div><button type="button" id="messengerBack" class="messenger-small-btn">Back to inbox</button></div>
+     <div class="messenger-chat-head"><div><strong id="messengerChatName">Conversation</strong><div class="muted" id="messengerChatStatus">Private conversation</div></div><div class="messenger-stage4-actions"><button type="button" id="messengerReport" class="messenger-small-btn">Report</button><button type="button" id="messengerBlock" class="messenger-small-btn">Block</button><button type="button" id="messengerBack" class="messenger-small-btn">Back</button></div></div>
      <div id="messengerMessages" class="messenger-messages" aria-live="polite"></div>
      <form id="messengerComposer" class="messenger-composer"><textarea id="messengerMessageInput" rows="2" maxlength="4000" placeholder="Write a message or add a caption…"></textarea><button class="btn" type="submit">Send</button></form>
      <div class="muted messenger-privacy-note">Messages are private to conversation members under Iyanda One's database access controls.</div>
@@ -2215,6 +2225,14 @@ id="dispatchAdmin">
 #messengerSection .messenger-message-actions{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
 #messengerSection .messenger-reaction,#messengerSection .messenger-reply-btn{border:1px solid var(--border,rgba(30,70,45,.2));background:transparent;color:inherit;border-radius:999px;padding:3px 8px;font-size:12px;cursor:pointer}
 #messengerSection .messenger-reaction-summary,#messengerSection .messenger-reply-label{display:block;margin-top:5px;opacity:.8;font-size:12px}
+#messengerSection .messenger-stage4-settings{display:grid;gap:7px;margin-top:14px;padding:12px;border:1px solid var(--border,rgba(30,70,45,.18));border-radius:12px}
+#messengerSection .messenger-stage4-settings label{font-size:12px;color:var(--muted,#667)}
+#messengerSection .messenger-stage4-settings select{width:100%;min-height:38px;border:1px solid var(--border,#ccd);border-radius:8px;padding:6px;background:var(--card,#fff);color:inherit}
+#messengerSection .messenger-stage4-actions{display:flex;gap:6px;flex-wrap:wrap}
+#messengerSection .messenger-presence{font-size:11px;color:#32804d;display:block;margin-top:3px}
+#messengerSection .messenger-presence.offline{color:var(--muted,#778)}
+#messengerSection .messenger-blocked-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border,#ddd)}
+
 #messengerSection .messenger-group-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 #messengerSection [data-group-member]{width:18px;flex:0 0 18px;margin:0}
 #messengerSection .messenger-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;background:#e3efe5;color:#205c37;font-weight:750}
