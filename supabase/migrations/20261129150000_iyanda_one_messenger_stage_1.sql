@@ -138,6 +138,7 @@ drop trigger if exists messenger_messages_touch_conversation on public.messenger
 create trigger messenger_messages_touch_conversation
 after insert on public.messenger_messages
 for each row execute function private.messenger_touch_conversation();
+drop function if exists public.messenger_touch_conversation();
 
 create or replace function private.messenger_start_direct_conversation(p_other_user uuid)
 returns uuid language plpgsql security definer
