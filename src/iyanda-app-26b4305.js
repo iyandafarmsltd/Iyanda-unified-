@@ -1133,7 +1133,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   await loadInbox();
  }
  async function openConversation(id,peerName){
-  clearChannel();state.activeId=id;state.peerName=peerName||'Private conversation';state.peerId=state.members.find(x=>x.id===id)?.peerUserId||null;
+  clearChannel();state.activeId=id;state.peerName=peerName||'Private conversation';const conversationMeta=state.members.find(x=>x.id===id);state.peerId=conversationMeta?.isGroup?null:(conversationMeta?.peerUserId||state.peerId||null);
   $m('messengerChatName').textContent=state.peerName;$m('messengerChatStatus').textContent=state.members.find(x=>x.id===id)?.isGroup?'Group conversation':(state.members.find(x=>x.id===id)?.presence||'Private one-to-one conversation');$m('messengerBlock').disabled=!state.peerId;$m('messengerReport').disabled=!state.peerId;
   setChatVisible(true);notice('');await loadMessages();
   const {error:readError}=await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
