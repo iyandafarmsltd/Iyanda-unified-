@@ -194,6 +194,10 @@ set search_path = pg_catalog
 as $
 declare v_recent integer;
 begin
+  if new.sender_id is distinct from auth.uid() then
+    raise exception 'Sender must match the signed-in account.' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(new.sender_id::text, 0));
   select count(*) into v_recent
   from public.messenger_messages m
   where m.sender_id = new.sender_id
@@ -220,7 +224,7 @@ on conflict (user_id) do nothing;
 -- Restrict writes to the smallest set of columns required by the interface.
 grant select on public.messenger_profiles to authenticated;
 grant insert (user_id, display_name, discoverable) on public.messenger_profiles to authenticated;
-grant update (display_name, discoverable) on public.messenger_profiles to authenticated;
+grant update (user_id, display_name, discoverable) on public.messenger_profiles to authenticated;
 grant select on public.messenger_conversations to authenticated;
 grant select on public.messenger_conversation_members to authenticated;
 grant update (last_read_at) on public.messenger_conversation_members to authenticated;
