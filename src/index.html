@@ -1906,6 +1906,7 @@ a[href]:not(.btn):not([aria-disabled="true"]):focus-visible {
      <a class="main-menu-card" href="#/customer-hub"><span class="menu-emoji">🤝</span><span>Customer &amp; Seller Hub</span><small>Customer help and seller access</small></a>
      <a class="main-menu-card" href="#/customer-hub"><span class="menu-emoji">🚚</span><span>Orders &amp; Delivery Tracking</span><small>Purchases, dispatch and delivery</small></a>
      <a class="main-menu-card" href="#/customer-hub"><span class="menu-emoji">🏪</span><span>Seller Centre</span><small>Seller tools and customer orders</small></a>
+     <a class="main-menu-card" href="#/messenger"><span class="menu-emoji">💬</span><span>Messenger</span><small>Private chats with other Iyanda One members</small><span id="messengerMenuUnread" class="messenger-unread" hidden>0</span></a>
     </div>
    </details>
    <details class="menu-department menu-department-accordion">
@@ -2168,6 +2169,62 @@ id="dispatchAdmin">
 <div class="creative-panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="color:var(--g);margin:0">My music library</h3><button class="btn light small" id="creativeRefreshMusic" type="button">Refresh</button></div><div id="creativeMusicLibrary" class="creative-library" style="margin-top:14px"><div class="daily-empty">Your saved tracks will appear here.</div></div></div>
 </div>
 </div></section><section class="section alt" id="languageCentre" aria-hidden="true"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Communicate across borders</div><h2>Iyanda Global Language Centre</h2><p>Translate, identify languages, understand expressions and learn a new language with AI.</p></div><span class="pill">🌍 Multilingual AI</span></div><div class="language-grid"><div class="language-panel"><h3 style="color:var(--g);margin-top:0">Your language assistant</h3><label for="languageAction">What would you like to do?</label><select id="languageAction"><option value="translate">Translate text</option><option value="detect">Detect a language</option><option value="explain">Explain a phrase</option><option value="lesson">Create a language lesson</option></select><div class="language-controls"><div><label for="languageSource">From</label><select id="languageSource"><option>auto-detect</option><option>English</option><option>Yoruba</option><option>Hausa</option><option>Igbo</option><option>Nigerian Pidgin</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>Arabic</option><option>Swahili</option><option>Chinese (Mandarin)</option><option>Hindi</option><option>German</option><option>Italian</option><option>Japanese</option><option>Korean</option><option>Russian</option><option>Turkish</option></select></div><div><label for="languageTarget">Into / explain in</label><select id="languageTarget"><option>English</option><option>Yoruba</option><option>Hausa</option><option>Igbo</option><option>Nigerian Pidgin</option><option>French</option><option>Spanish</option><option>Portuguese</option><option>Arabic</option><option>Swahili</option><option>Chinese (Mandarin)</option><option>Hindi</option><option>German</option><option>Italian</option><option>Japanese</option><option>Korean</option><option>Russian</option><option>Turkish</option></select></div></div><label for="languageLevel">Lesson level (for lessons)</label><select id="languageLevel"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><label for="languageInput">Enter text or lesson topic</label><textarea id="languageInput" rows="6" maxlength="10000" placeholder="Type a sentence, phrase, or the topic you want to learn..."></textarea><div class="language-actions"><button class="btn" id="languageRun" type="button">Translate</button><button class="btn light small" id="languageClear" type="button">Clear</button></div><p class="language-note" id="languageStatus">Sign in to use the private Language Centre. Language support and pronunciation may vary by dialect.</p></div><div class="language-panel"><h3 style="color:var(--g);margin-top:0">Your result</h3><div class="language-result" id="languageResult" aria-live="polite">Your translation, explanation, detected language or lesson will appear here.</div><div class="language-actions"><button class="btn light small" id="languageCopy" type="button">Copy result</button><button class="btn light small" id="languageSaveWork" type="button">Save to My Saved Work</button></div><p class="language-note">AI translations can miss cultural context, idioms or regional dialects. Check important legal, medical or official translations with a qualified human translator.</p></div></div></div></section>
+
+<section id="messengerSection" class="iyanda-page" aria-hidden="true">
+ <div class="wrap" style="padding:28px 0 56px">
+  <div class="eyebrow">Connect with the Iyanda One community</div>
+  <h1 style="margin:6px 0 8px">Messenger</h1>
+  <p class="muted">Private one-to-one conversations with other registered members.</p>
+  <div class="messenger-shell">
+   <aside class="messenger-sidebar">
+    <div class="messenger-panel-head"><strong>Your conversations</strong><button type="button" class="messenger-small-btn" id="messengerRefresh">Refresh</button></div>
+    <label class="messenger-search-label" for="messengerPeopleSearch">Find a member</label>
+    <input id="messengerPeopleSearch" type="search" placeholder="Search members by name" autocomplete="off">
+    <div id="messengerPeopleResults" class="messenger-people"></div>
+    <div class="messenger-panel-head" style="margin-top:16px"><strong>Inbox</strong><span class="muted" id="messengerInboxCount"></span></div>
+    <div id="messengerInbox" class="messenger-inbox"><p class="muted">Sign in to view your conversations.</p></div>
+   </aside>
+   <section class="messenger-chat" aria-label="Chat conversation">
+    <div id="messengerChatEmpty" class="messenger-empty"><div style="font-size:38px">💬</div><h2>Your conversations, in one place</h2><p>Choose a member to start a private chat, or open an existing conversation.</p></div>
+    <div id="messengerChatActive" hidden>
+     <div class="messenger-chat-head"><div><strong id="messengerChatName">Conversation</strong><div class="muted" id="messengerChatStatus">Private conversation</div></div><button type="button" id="messengerBack" class="messenger-small-btn">Back to inbox</button></div>
+     <div id="messengerMessages" class="messenger-messages" aria-live="polite"></div>
+     <form id="messengerComposer" class="messenger-composer"><textarea id="messengerMessageInput" rows="2" maxlength="4000" placeholder="Write a message…" required></textarea><button class="btn" type="submit">Send</button></form>
+     <div class="muted messenger-privacy-note">Messages are private to conversation members under Iyanda One's database access controls.</div>
+    </div>
+   </section>
+  </div>
+  <div id="messengerNotice" class="messenger-notice" role="status" aria-live="polite"></div>
+ </div>
+</section>
+<style>
+#messengerSection .messenger-shell{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;margin-top:22px;min-height:560px}
+#messengerSection .messenger-sidebar,#messengerSection .messenger-chat{background:var(--card,#fff);border:1px solid var(--border,rgba(30,70,45,.16));border-radius:18px;overflow:hidden;min-width:0}
+#messengerSection .messenger-sidebar{padding:16px}
+#messengerSection .messenger-panel-head,#messengerSection .messenger-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#messengerSection .messenger-search-label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}
+#messengerSection input,#messengerSection textarea{width:100%;border:1px solid var(--border,rgba(30,70,45,.2));border-radius:10px;padding:11px;background:var(--surface,#fff);color:inherit;font:inherit}
+#messengerSection .messenger-small-btn{border:1px solid var(--border,rgba(30,70,45,.2));border-radius:9px;padding:7px 10px;background:transparent;color:inherit;cursor:pointer}
+#messengerSection .messenger-people,#messengerSection .messenger-inbox{display:grid;gap:7px;margin-top:9px}
+#messengerSection .messenger-person,#messengerSection .messenger-thread{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:1px solid transparent;border-radius:11px;background:var(--surface,#f6f8f4);color:inherit;cursor:pointer}
+#messengerSection .messenger-person:hover,#messengerSection .messenger-thread:hover{border-color:#398454}
+#messengerSection .messenger-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;background:#e3efe5;color:#205c37;font-weight:750}
+#messengerSection .messenger-person span:last-child,#messengerSection .messenger-thread-copy{min-width:0;display:grid;gap:3px}
+#messengerSection .messenger-thread-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:205px}
+#messengerSection .messenger-chat{display:flex;flex-direction:column;min-height:560px}
+#messengerSection .messenger-chat-head{padding:15px 18px;border-bottom:1px solid var(--border,rgba(30,70,45,.13))}
+#messengerSection .messenger-empty{margin:auto;text-align:center;padding:30px;max-width:430px}
+#messengerSection .messenger-messages{padding:18px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;min-height:380px;max-height:560px;background:var(--surface,#f7f9f6)}
+#messengerSection .messenger-bubble{max-width:min(78%,520px);padding:10px 13px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--border,rgba(30,70,45,.12));overflow-wrap:anywhere}
+#messengerSection .messenger-bubble.mine{align-self:flex-end;background:#e5f3e8;border-color:#d2e9d8;color:#183d27}
+#messengerSection .messenger-bubble time{display:block;font-size:10px;opacity:.68;margin-top:5px;text-align:right}
+#messengerSection .messenger-composer{display:flex;gap:9px;padding:12px;border-top:1px solid var(--border,rgba(30,70,45,.13));align-items:end}
+#messengerSection .messenger-composer textarea{resize:vertical;min-height:46px;max-height:130px}
+#messengerSection .messenger-privacy-note{padding:0 14px 12px;font-size:11px}
+#messengerSection .messenger-unread{background:#16733e;color:white;border-radius:20px;padding:2px 7px;font-size:11px}
+#messengerSection .messenger-notice{margin-top:12px;color:#9a3412;font-size:13px}
+@media(max-width:760px){#messengerSection .messenger-shell{grid-template-columns:1fr;min-height:0}#messengerSection .messenger-chat{min-height:520px}#messengerSection .messenger-sidebar{max-height:460px;overflow:auto}#messengerSection .messenger-messages{min-height:320px;max-height:460px}}
+</style>
 </main>
 <footer class="footer" aria-label="Website footer">
  <div class="wrap">
