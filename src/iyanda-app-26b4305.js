@@ -1068,12 +1068,14 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
 /* Iyanda One Messenger: isolated private one-to-one messaging UI */
 (()=>{
  const $m=id=>document.getElementById(id);
- const state={activeId:null,peerId:null,peerName:'',channel:null,profiles:[],members:[],loading:false};
+ const state={activeId:null,peerId:null,peerName:'',channel:null,inboxChannel:null,inboxUserId:null,profiles:[],members:[],loading:false};
  const notice=msg=>{const el=$m('messengerNotice');if(el)el.textContent=msg||''};
- const initials=name=>(String(name||'I').trim().split(/\\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'I');
+ const initials=name=>(String(name||'I').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'I');
  const dateLabel=value=>{try{return new Date(value).toLocaleString([], {hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})}catch{return ''}};
  const signedIn=()=>!!user?.id;
  const clearChannel=()=>{if(state.channel){supabase.removeChannel(state.channel);state.channel=null}};
+ const clearInboxChannel=()=>{if(state.inboxChannel){supabase.removeChannel(state.inboxChannel);state.inboxChannel=null;state.inboxUserId=null}};
+ function subscribeInbox(){if(!signedIn())return;if(state.inboxChannel&&state.inboxUserId===user.id)return;clearInboxChannel();state.inboxUserId=user.id;state.inboxChannel=supabase.channel('iyanda-messenger-inbox-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_conversation_members',filter:'user_id=eq.'+user.id},()=>loadInbox()).on('postgres_changes',{event:'UPDATE',schema:'public',table:'messenger_conversations'},()=>loadInbox()).subscribe();}
  function setChatVisible(active){$m('messengerChatEmpty').hidden=active;$m('messengerChatActive').hidden=!active}
  function requireAuth(){if(!signedIn()){notice('Please sign in to use Messenger.');setChatVisible(false);return false}notice('');return true}
  async function loadProfiles(){
@@ -1090,6 +1092,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
  }
  async function loadInbox(){
   if(!requireAuth())return;
+  subscribeInbox();
   const {data,error}=await supabase.from('messenger_conversation_members').select('conversation_id,last_read_at,messenger_conversations(id,last_message_preview,last_message_at,created_at)').eq('user_id',user.id).order('joined_at',{ascending:false}).limit(100);
   if(error){notice('Unable to load inbox: '+error.message);return}
   const rows=(data||[]).filter(x=>x.messenger_conversations).sort((a,b)=>new Date(b.messenger_conversations.last_message_at||b.messenger_conversations.created_at)-new Date(a.messenger_conversations.last_message_at||a.messenger_conversations.created_at));
@@ -1101,11 +1104,11 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
    if(peerIds.length){const {data:profiles}=await supabase.from('messenger_profiles').select('user_id,display_name').in('user_id',peerIds);(profiles||[]).forEach(p=>peerMap[p.user_id]=p.display_name||'Iyanda One member')}
    (allMembers||[]).filter(m=>m.user_id!==user.id).forEach(m=>peerMap[m.conversation_id]=peerMap[m.user_id]||'Iyanda One member');
   }
-  state.members=rows.map(x=>({id:x.conversation_id,preview:x.messenger_conversations.last_message_preview||'No messages yet',at:x.messenger_conversations.last_message_at||x.messenger_conversations.created_at,peer:peerMap[x.conversation_id]||'Private conversation',readAt:x.last_read_at}));
+  state.members=rows.map(x=>{const at=x.messenger_conversations.last_message_at||x.messenger_conversations.created_at;const unread=!!x.messenger_conversations.last_message_at&&(!x.last_read_at||new Date(x.messenger_conversations.last_message_at)>new Date(x.last_read_at));return {id:x.conversation_id,preview:x.messenger_conversations.last_message_preview||'No messages yet',at,peer:peerMap[x.conversation_id]||'Private conversation',readAt:x.last_read_at,unread}});
   $m('messengerInboxCount').textContent=state.members.length?state.members.length+' chats':'';
-  $m('messengerInbox').innerHTML=state.members.length?state.members.map(x=>'<button type="button" class="messenger-thread" data-conversation="'+esc(x.id)+'"><span class="messenger-avatar">'+esc(initials(x.peer))+'</span><span class="messenger-thread-copy"><strong>'+esc(x.peer)+'</strong><small class="muted">'+esc(x.preview)+'</small><small class="muted">'+esc(dateLabel(x.at))+'</small></span></button>').join(''):'<p class="muted" style="font-size:13px">Your inbox is empty. Find a member above to start chatting.</p>';
-  const total=state.members.length;
-  const badge=$m('messengerMenuUnread');if(badge){badge.hidden=!total;badge.textContent=String(total)}
+  $m('messengerInbox').innerHTML=state.members.length?state.members.map(x=>'<button type="button" class="messenger-thread" data-conversation="'+esc(x.id)+'"><span class="messenger-avatar">'+esc(initials(x.peer))+'</span><span class="messenger-thread-copy"><strong>'+esc(x.peer)+(x.unread?' <span class="messenger-unread">New</span>':'')+'</strong><small class="muted">'+esc(x.preview)+'</small><small class="muted">'+esc(dateLabel(x.at))+'</small></span></button>').join(''):'<p class="muted" style="font-size:13px">Your inbox is empty. Find a member above to start chatting.</p>';
+  const unreadTotal=state.members.filter(x=>x.unread).length;
+  const badge=$m('messengerMenuUnread');if(badge){badge.hidden=!unreadTotal;badge.textContent=String(unreadTotal)}
  }
  async function openPeer(peerId){
   if(!requireAuth()||peerId===user.id)return;
@@ -1124,6 +1127,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   setChatVisible(true);notice('');await loadMessages();
   const {error:readError}=await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
   if(readError)console.warn('Messenger read marker:',readError.message);
+  await loadInbox();
   state.channel=supabase.channel('iyanda-messenger-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_messages',filter:'conversation_id=eq.'+id},payload=>{
    const msg=payload.new;if(msg.sender_id===user?.id)return;appendMessage(msg);supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
    loadInbox();
@@ -1151,7 +1155,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   if(error){notice('Message not sent: '+error.message);return}
   input.value='';appendMessage(data);await loadInbox();
  }
- function resetForSignOut(){clearChannel();state.activeId=null;state.peerId=null;setChatVisible(false);$m('messengerInbox').innerHTML='<p class="muted">Sign in to view your conversations.</p>';$m('messengerPeopleResults').innerHTML='';$m('messengerMenuUnread').hidden=true;notice('Sign in to use Messenger.')}
+ function resetForSignOut(){clearChannel();clearInboxChannel();state.activeId=null;state.peerId=null;setChatVisible(false);$m('messengerInbox').innerHTML='<p class="muted">Sign in to view your conversations.</p>';$m('messengerPeopleResults').innerHTML='';$m('messengerMenuUnread').hidden=true;notice('Sign in to use Messenger.')}
  $m('messengerPeopleSearch').addEventListener('input',renderPeople);
  $m('messengerPeopleResults').addEventListener('click',e=>{const b=e.target.closest('[data-peer]');if(b)openPeer(b.dataset.peer)});
  $m('messengerInbox').addEventListener('click',e=>{const b=e.target.closest('[data-conversation]');if(!b)return;const row=state.members.find(x=>x.id===b.dataset.conversation);openConversation(b.dataset.conversation,row?.peer)});
@@ -1159,7 +1163,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
  $m('messengerRefresh').addEventListener('click',async()=>{await loadProfiles();await loadInbox()});
  $m('messengerBack').addEventListener('click',()=>{clearChannel();state.activeId=null;setChatVisible(false)});
  window.addEventListener('hashchange',()=>{if(location.hash==='#/messenger'&&signedIn()){loadProfiles();loadInbox()}});
- supabase.auth.onAuthStateChange((_event,s)=>{setTimeout(()=>{if(s?.user){if(location.hash==='#/messenger'){loadProfiles();loadInbox()}}else resetForSignOut()},0)});
+ supabase.auth.onAuthStateChange((_event,s)=>{setTimeout(()=>{if(s?.user){if(state.inboxUserId&&state.inboxUserId!==s.user.id)clearInboxChannel();if(location.hash==='#/messenger'){loadProfiles();loadInbox()}}else resetForSignOut()},0)});
  document.addEventListener('click',e=>{const a=e.target.closest('a[href="#/messenger"]');if(a){setTimeout(()=>{if(signedIn()){loadProfiles();loadInbox()}else{notice('Please sign in to use Messenger.');setChatVisible(false)}},100)}});
  if(location.hash==='#/messenger'){setTimeout(()=>{if(signedIn()){loadProfiles();loadInbox()}},500)}
 })();
