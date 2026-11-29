@@ -1131,34 +1131,45 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   if(readError)console.warn('Messenger read marker:',readError.message);
   await loadInbox();
   state.channel=supabase.channel('iyanda-messenger-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_messages',filter:'conversation_id=eq.'+id},async payload=>{
-   const msg=payload.new;if(msg.sender_id===user?.id)return;appendMessage(msg);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
+   const msg=payload.new;if(msg.sender_id===user?.id)return;await appendMessage(msg);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
    await loadInbox();
   }).subscribe();
  }
- function appendMessage(m){
-  const box=$m('messengerMessages');if(!box)return;
-  if(box.querySelector('[data-message="'+m.id+'"]'))return;
-  const empty=box.querySelector('[data-empty-messages]');if(empty)empty.remove();
-  const mine=m.sender_id===user?.id,el=document.createElement('div');el.className='messenger-bubble'+(mine?' mine':'');el.dataset.message=m.id;
-  el.innerHTML='<div>'+esc(m.body).replace(/\n/g,'<br>')+'</div><time>'+esc(dateLabel(m.created_at))+(mine?' · Sent':'')+'</time>';
-  box.appendChild(el);box.scrollTop=box.scrollHeight;
+ async function appendMessage(m){
+  const box=$m('messengerMessages');if(!box||box.querySelector('[data-message="'+m.id+'"]'))return;const empty=box.querySelector('[data-empty-messages]');if(empty)empty.remove();
+  const mine=m.sender_id===user?.id,el=document.createElement('div');el.className='messenger-bubble'+(mine?' mine':'');el.dataset.message=m.id;const body=document.createElement('div');body.textContent=m.body||({image:'Photo',video:'Video',document:'Document',audio:'Voice note'}[m.message_type]||'Attachment');el.appendChild(body);
+  if(m.attachment_path){const media=document.createElement('div');media.className='messenger-attachment';const {data,error}=await supabase.storage.from('iyanda-messenger').createSignedUrl(m.attachment_path,3600);if(!error&&data?.signedUrl){if(m.message_type==='image'){const x=document.createElement('img');x.src=data.signedUrl;x.alt=m.attachment_name||'Shared image';x.loading='lazy';media.appendChild(x)}else if(m.message_type==='video'){const x=document.createElement('video');x.src=data.signedUrl;x.controls=true;x.preload='metadata';media.appendChild(x)}else if(m.message_type==='audio'){const x=document.createElement('audio');x.src=data.signedUrl;x.controls=true;x.preload='metadata';media.appendChild(x)}else{const x=document.createElement('a');x.className='messenger-file-link';x.href=data.signedUrl;x.target='_blank';x.rel='noopener noreferrer';x.download=m.attachment_name||'download';x.textContent='📎 '+(m.attachment_name||'Download file');media.appendChild(x)}}else{const x=document.createElement('span');x.textContent='Attachment unavailable';media.appendChild(x)}el.appendChild(media)}
+  const time=document.createElement('time');time.textContent=dateLabel(m.created_at)+(mine?' · Sent':'');el.appendChild(time);box.appendChild(el);box.scrollTop=box.scrollHeight;
  }
  async function loadMessages(){
   const box=$m('messengerMessages');box.innerHTML='<p class="muted">Loading messages…</p>';
-  const {data,error}=await supabase.from('messenger_messages').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',state.activeId).order('created_at',{ascending:true}).limit(200);
+  const {data,error}=await supabase.from('messenger_messages').select('id,conversation_id,sender_id,body,created_at,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,duration_ms').eq('conversation_id',state.activeId).order('created_at',{ascending:true}).limit(200);
   if(error){box.innerHTML='';notice('Unable to load messages: '+error.message);return}
-  box.innerHTML='';(data||[]).forEach(appendMessage);if(!data?.length)box.innerHTML='<p class="muted" data-empty-messages style="text-align:center">This is the beginning of your conversation.</p>';
+  box.innerHTML='';for(const message of (data||[])){await appendMessage(message)}if(!data?.length)box.innerHTML='<p class="muted" data-empty-messages style="text-align:center">This is the beginning of your conversation.</p>';
  }
  async function sendMessage(event){
   event.preventDefault();if(!requireAuth()||!state.activeId)return;
   const input=$m('messengerMessageInput'),body=input.value.trim();if(!body)return;
   const submit=$m('messengerComposer').querySelector('button');submit.disabled=true;
-  const {data,error}=await supabase.from('messenger_messages').insert({conversation_id:state.activeId,sender_id:user.id,body}).select('id,conversation_id,sender_id,body,created_at').single();
+  const {data,error}=await supabase.from('messenger_messages').insert({conversation_id:state.activeId,sender_id:user.id,body}).select('id,conversation_id,sender_id,body,created_at,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,duration_ms').single();
   submit.disabled=false;
   if(error){notice('Message not sent: '+error.message);return}
-  input.value='';appendMessage(data);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',state.activeId).eq('user_id',user.id);await loadInbox();
+  input.value='';await appendMessage(data);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',state.activeId).eq('user_id',user.id);await loadInbox();
  }
  function resetForSignOut(){clearChannel();clearInboxChannel();state.activeId=null;state.peerId=null;setChatVisible(false);$m('messengerInbox').innerHTML='<p class="muted">Sign in to view your conversations.</p>';$m('messengerPeopleResults').innerHTML='';$m('messengerMenuUnread').hidden=true;notice('Sign in to use Messenger.')}
+
+ const attachmentRules={image:{types:['image/jpeg','image/png','image/webp','image/gif'],max:15*1024*1024},video:{types:['video/mp4','video/webm','video/quicktime'],max:25*1024*1024},document:{types:['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain'],max:15*1024*1024},audio:{types:['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav','audio/aac'],max:15*1024*1024}};
+ async function sendAttachment(file,kind,durationMs){if(!requireAuth()||!state.activeId||!file)return;const rule=attachmentRules[kind];if(!rule||!rule.types.includes(file.type)){notice('That file type is not supported.');return}if(file.size<1||file.size>rule.max){notice('File is too large. Please choose a smaller file.');return}
+  const status=$m('messengerUploadStatus'),send=$m('messengerComposer').querySelector('button');status.textContent='Uploading '+file.name+'…';send.disabled=true;const filename=(file.name||'voice-note.webm').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100),path=state.activeId+'/'+user.id+'/'+crypto.randomUUID()+'-'+filename;
+  const {error:upErr}=await supabase.storage.from('iyanda-messenger').upload(path,file,{contentType:file.type,upsert:false});if(upErr){status.textContent='';send.disabled=false;notice('Upload failed: '+upErr.message);return}
+  const caption=$m('messengerMessageInput').value.trim(),label=caption||({image:'Photo',video:'Video',document:'Document',audio:'Voice note'}[kind]);const {data,error}=await supabase.from('messenger_messages').insert({conversation_id:state.activeId,sender_id:user.id,body:label,message_type:kind,attachment_path:path,attachment_name:filename,attachment_mime:file.type,attachment_size:file.size,duration_ms:durationMs||null}).select('id,conversation_id,sender_id,body,created_at,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,duration_ms').single();
+  if(error){await supabase.storage.from('iyanda-messenger').remove([path]);status.textContent='';send.disabled=false;notice('Attachment message failed: '+error.message);return}$m('messengerMessageInput').value='';status.textContent='';send.disabled=false;await appendMessage(data);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',state.activeId).eq('user_id',user.id);await loadInbox()}
+ function bindPicker(b,i,k){$m(b).addEventListener('click',()=>{if(!state.activeId){notice('Open a conversation first.');return}$m(i).click()});$m(i).addEventListener('change',async e=>{const f=e.target.files?.[0];if(f)await sendAttachment(f,k);e.target.value=''})}
+ bindPicker('messengerAttachImage','messengerImageFile','image');bindPicker('messengerAttachVideo','messengerVideoFile','video');bindPicker('messengerAttachDocument','messengerDocumentFile','document');
+ let recorder=null,stream=null,chunks=[],recordStart=0;
+ $m('messengerRecordVoice').addEventListener('click',async()=>{if(!state.activeId){notice('Open a conversation first.');return}const btn=$m('messengerRecordVoice');if(recorder?.state==='recording'){recorder.stop();btn.textContent='🎙 Voice note';return}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice('Voice recording is not supported by this browser.');return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true});const choices=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'],mime=choices.find(t=>MediaRecorder.isTypeSupported(t))||'';recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});chunks=[];recordStart=Date.now();recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};recorder.onstop=async()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'}),ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';if(blob.size)await sendAttachment(new File([blob],'voice-note.'+ext,{type:blob.type}),'audio',Math.min(Date.now()-recordStart,600000));recorder=null;chunks=[]};recorder.start();btn.textContent='■ Stop & send';notice('Recording… tap Stop & send when finished')}catch(err){notice('Microphone unavailable: '+(err?.message||'permission was not granted'))}});
+
  $m('messengerPeopleSearch').addEventListener('input',renderPeople);
  $m('messengerDiscoverable').addEventListener('change',async e=>{if(!requireAuth())return;const value=e.target.checked;const {error}=await supabase.from('messenger_profiles').update({discoverable:value,updated_at:new Date().toISOString()}).eq('user_id',user.id);if(error){e.target.checked=!value;notice('Could not update your visibility: '+error.message);return}notice(value?'Other members can now find you.':'You are hidden from new member searches.');});
  $m('messengerPeopleResults').addEventListener('click',e=>{const b=e.target.closest('[data-peer]');if(b)openPeer(b.dataset.peer)});
