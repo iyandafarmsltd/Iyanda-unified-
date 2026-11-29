@@ -46,6 +46,8 @@ create index if not exists messenger_messages_conversation_created_idx
   on public.messenger_messages(conversation_id, created_at desc);
 create index if not exists messenger_messages_sender_created_idx
   on public.messenger_messages(sender_id, created_at desc);
+create index if not exists messenger_conversations_created_by_idx
+  on public.messenger_conversations(created_by);
 create index if not exists messenger_profiles_discoverable_name_idx
   on public.messenger_profiles using gin (to_tsvector('simple', display_name))
   where discoverable = true;
@@ -185,6 +187,30 @@ as $$ select private.messenger_start_direct_conversation(p_other_user); $$;
 revoke all on function public.messenger_start_direct_conversation(uuid) from public, anon;
 grant execute on function public.messenger_start_direct_conversation(uuid) to authenticated;
 
+
+create or replace function private.messenger_enforce_message_rate()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog
+as $
+declare v_recent integer;
+begin
+  select count(*) into v_recent
+  from public.messenger_messages m
+  where m.sender_id = new.sender_id
+    and m.created_at > now() - interval '60 seconds';
+  if v_recent >= 20 then
+    raise exception 'You are sending messages too quickly. Please wait a moment.'
+      using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.messenger_enforce_message_rate() from public, anon, authenticated;
+drop trigger if exists messenger_messages_rate_limit on public.messenger_messages;
+create trigger messenger_messages_rate_limit
+before insert on public.messenger_messages
+for each row execute function private.messenger_enforce_message_rate();
+
 -- Existing members are added to the optional Messenger directory without exposing email or phone.
 insert into public.messenger_profiles(user_id, display_name, discoverable)
 select p.user_id, left(coalesce(nullif(btrim(p.display_name),''),'Iyanda member'),80), true
@@ -192,7 +218,9 @@ from public.profiles p
 on conflict (user_id) do nothing;
 
 -- Restrict writes to the smallest set of columns required by the interface.
-grant select, insert, update on public.messenger_profiles to authenticated;
+grant select on public.messenger_profiles to authenticated;
+grant insert (user_id, display_name, discoverable) on public.messenger_profiles to authenticated;
+grant update (display_name, discoverable) on public.messenger_profiles to authenticated;
 grant select on public.messenger_conversations to authenticated;
 grant select on public.messenger_conversation_members to authenticated;
 grant update (last_read_at) on public.messenger_conversation_members to authenticated;
