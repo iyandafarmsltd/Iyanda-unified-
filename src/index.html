@@ -2221,6 +2221,14 @@ id="dispatchAdmin">
 #messengerSection .messenger-person span:last-child,#messengerSection .messenger-thread-copy{min-width:0;display:grid;gap:3px}
 #messengerSection .messenger-thread-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:205px}
 #messengerSection .messenger-chat{display:flex;flex-direction:column;min-height:560px}
+#messengerSection #messengerChatActive:not([hidden]){display:flex;flex:1;flex-direction:column;min-height:0}
+#messengerSection #messengerChatActive[hidden],#messengerSection #messengerChatEmpty[hidden]{display:none!important}
+#messengerSection .messenger-composer{position:sticky;bottom:0;z-index:2;background:var(--card,#fff);width:100%;box-sizing:border-box}
+#messengerSection .messenger-composer textarea{display:block;min-width:0;flex:1}
+#messengerSection .messenger-composer button{flex:0 0 auto;min-height:44px}
+#messengerSection .messenger-chat-head{flex:0 0 auto}
+#messengerSection .messenger-messages{width:100%;box-sizing:border-box}
+
 #messengerSection .messenger-chat-head{padding:15px 18px;border-bottom:1px solid var(--border,rgba(30,70,45,.13))}
 #messengerSection .messenger-empty{margin:auto;text-align:center;padding:30px;max-width:430px}
 #messengerSection .messenger-messages{padding:18px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;min-height:380px;max-height:560px;background:var(--surface,#f7f9f6)}
