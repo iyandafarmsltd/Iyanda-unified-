@@ -90,6 +90,8 @@ create policy "Members view their conversations"
 on public.messenger_conversations for select to authenticated
 using (created_by = (select auth.uid()) or private.messenger_is_member(id));
 
+drop policy if exists "Conversation creator adds participants" on public.messenger_conversation_members;
+drop policy if exists "Users create direct conversations" on public.messenger_conversations;
 drop policy if exists "Conversation members view membership" on public.messenger_conversation_members;
 create policy "Conversation members view membership"
 on public.messenger_conversation_members for select to authenticated
@@ -221,22 +223,28 @@ select p.user_id, left(coalesce(nullif(btrim(p.display_name),''),'Iyanda member'
 from public.profiles p
 on conflict (user_id) do nothing;
 
--- Restrict writes to the smallest set of columns required by the interface.
+-- Revoke broad default privileges, then grant only the operations used by the Messenger UI.
+revoke all on table public.messenger_profiles,
+  public.messenger_conversations,
+  public.messenger_conversation_members,
+  public.messenger_messages
+from public, anon, authenticated;
+
 grant select on public.messenger_profiles to authenticated;
-grant insert (user_id, display_name, discoverable) on public.messenger_profiles to authenticated;
-grant update (user_id, display_name, discoverable) on public.messenger_profiles to authenticated;
+grant insert (user_id, display_name, discoverable)
+  on public.messenger_profiles to authenticated;
+grant update (user_id, display_name, discoverable)
+  on public.messenger_profiles to authenticated;
+
 grant select on public.messenger_conversations to authenticated;
+
 grant select on public.messenger_conversation_members to authenticated;
-grant update (last_read_at) on public.messenger_conversation_members to authenticated;
+grant update (last_read_at)
+  on public.messenger_conversation_members to authenticated;
+
 grant select on public.messenger_messages to authenticated;
-grant insert (conversation_id, sender_id, body) on public.messenger_messages to authenticated;
-revoke all on public.messenger_profiles, public.messenger_conversations,
-  public.messenger_conversation_members, public.messenger_messages from anon;
-revoke insert on public.messenger_conversations, public.messenger_conversation_members from authenticated;
-revoke update on public.messenger_conversation_members from authenticated;
-grant update (last_read_at) on public.messenger_conversation_members to authenticated;
-revoke insert on public.messenger_messages from authenticated;
-grant insert (conversation_id, sender_id, body) on public.messenger_messages to authenticated;
+grant insert (conversation_id, sender_id, body)
+  on public.messenger_messages to authenticated;
 
 do $$
 begin
