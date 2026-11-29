@@ -1130,7 +1130,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   const {error:readError}=await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
   if(readError)console.warn('Messenger read marker:',readError.message);
   await loadInbox();
-  state.channel=supabase.channel('iyanda-messenger-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_messages',filter:'conversation_id=eq.'+id},payload=>{
+  state.channel=supabase.channel('iyanda-messenger-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_messages',filter:'conversation_id=eq.'+id},async payload=>{
    const msg=payload.new;if(msg.sender_id===user?.id)return;appendMessage(msg);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
    await loadInbox();
   }).subscribe();
