@@ -1106,8 +1106,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   try{
    const {data:invites,error}=await supabase.from('messenger_call_signals').select('call_id,conversation_id,from_user_id,created_at,payload').eq('to_user_id',user.id).eq('signal_type','invite').order('created_at',{ascending:false}).limit(40);
    if(error)throw error;
-   const cutoff=Date.now()-40000;
-   const eligible=(invites||[]).filter(x=>Date.now()-new Date(x.created_at).getTime()>=40000);
+   const eligible=invites||[];
    if(!eligible.length)return '';
    const callIds=[...new Set(eligible.map(x=>x.call_id))];
    const {data:events,error:eventError}=await supabase.from('messenger_call_signals').select('call_id,signal_type,payload').in('call_id',callIds);
@@ -1115,7 +1114,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
    const eventRows=events||[];
    const answeredOrHandled=new Set(eventRows.filter(x=>['accept','reject','busy','hangup'].includes(x.signal_type)||(x.signal_type==='cancel'&&x.payload?.reason!=='no_answer')).map(x=>x.call_id));
    const missedIds=new Set(eventRows.filter(x=>x.signal_type==='cancel'&&x.payload?.reason==='no_answer').map(x=>x.call_id));
-   const missed=eligible.filter(x=>!answeredOrHandled.has(x.call_id)&&(!eventRows.some(e=>e.call_id===x.call_id&&e.signal_type==='cancel')||missedIds.has(x.call_id))).slice(0,12);
+   const missed=eligible.filter(x=>missedIds.has(x.call_id)||(!answeredOrHandled.has(x.call_id)&&Date.now()-new Date(x.created_at).getTime()>=40000)).filter(x=>!answeredOrHandled.has(x.call_id)).slice(0,12);
    if(!missed.length)return '';
    let seenCalls=[];try{seenCalls=JSON.parse(localStorage.getItem('iyanda-missed-calls-seen-'+user.id)||'[]')}catch{}
    const unseenCount=missed.filter(x=>!seenCalls.includes(x.call_id)).length;
