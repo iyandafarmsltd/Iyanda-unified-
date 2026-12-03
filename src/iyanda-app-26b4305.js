@@ -1068,7 +1068,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
 /* Iyanda One Messenger: isolated private one-to-one messaging UI */
 (()=>{
  const $m=id=>document.getElementById(id);
- const state={activeId:null,peerId:null,peerName:'',channel:null,inboxChannel:null,inboxUserId:null,profiles:[],members:[],loading:false,replyToId:null,groupSelectedIds:[],presence:{},presenceTimer:null,callPollTimer:null,callPollBusy:false,seenIncomingCalls:new Set()};
+ const state={activeId:null,peerId:null,peerName:'',channel:null,inboxChannel:null,inboxUserId:null,profiles:[],members:[],loading:false,replyToId:null,peerReadAt:null,isGroup:false,groupSelectedIds:[],presence:{},presenceTimer:null,callPollTimer:null,callPollBusy:false,seenIncomingCalls:new Set()};
  const notice=msg=>{const el=$m('messengerNotice');if(el)el.textContent=msg||''};
  const initials=name=>(String(name||'I').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'I');
  const dateLabel=value=>{try{return new Date(value).toLocaleString([], {hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})}catch{return ''}};
@@ -1180,7 +1180,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
  $m('messengerCallMute').addEventListener('click',()=>{const track=call.local?.getAudioTracks()[0];if(!track)return;track.enabled=!track.enabled;$m('messengerCallMute').textContent=track.enabled?'Mute microphone':'Unmute microphone'});
  $m('messengerCallCamera').addEventListener('click',()=>{const track=call.local?.getVideoTracks()[0];if(!track)return;track.enabled=!track.enabled;$m('messengerCallCamera').textContent=track.enabled?'Turn camera off':'Turn camera on'});
  async function openConversation(id,peerName){
-  clearChannel();state.activeId=id;state.peerName=peerName||'Private conversation';const conversationMeta=state.members.find(x=>x.id===id);state.peerId=conversationMeta?.isGroup?null:(conversationMeta?.peerUserId||state.peerId||null);
+  clearChannel();state.activeId=id;state.peerName=peerName||'Private conversation';const conversationMeta=state.members.find(x=>x.id===id);state.isGroup=!!conversationMeta?.isGroup;state.peerReadAt=null;state.peerId=conversationMeta?.isGroup?null:(conversationMeta?.peerUserId||state.peerId||null);
   $m('messengerChatName').textContent=state.peerName;$m('messengerChatStatus').textContent=state.members.find(x=>x.id===id)?.isGroup?'Group conversation':(state.members.find(x=>x.id===id)?.presence||'Private one-to-one conversation');$m('messengerBlock').disabled=!state.peerId;$m('messengerReport').disabled=!state.peerId;
   setChatVisible(true);notice('');await loadMessages();
   const {error:readError}=await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
@@ -1189,7 +1189,7 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   state.channel=supabase.channel('iyanda-messenger-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messenger_messages',filter:'conversation_id=eq.'+id},async payload=>{
    const msg=payload.new;if(msg.sender_id===user?.id)return;await appendMessage(msg);await supabase.from('messenger_conversation_members').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id);
    await loadInbox();
-  }).subscribe();
+  }).on('postgres_changes',{event:'UPDATE',schema:'public',table:'messenger_conversation_members',filter:'conversation_id=eq.'+id},async payload=>{if(payload.new.user_id!==user?.id&&!state.isGroup){state.peerReadAt=payload.new.last_read_at||null;await loadMessages()}}).subscribe();
   subscribeCallSignals(id);
  }
  async function appendMessage(m){
@@ -1199,12 +1199,12 @@ const languageRunButton=$('#languageRun');if(languageRunButton){$('#languageActi
   if(m.reply_to_message_id){const reply=document.createElement('small');reply.className='messenger-reply-label';reply.textContent='↪ Reply';el.appendChild(reply)}
   const actions=document.createElement('div');actions.className='messenger-message-actions';['👍','❤️','😂'].forEach(emoji=>{const b=document.createElement('button');b.type='button';b.className='messenger-reaction';b.dataset.reactMessage=m.id;b.dataset.emoji=emoji;b.textContent=emoji;actions.appendChild(b)});const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.className='messenger-reply-btn';replyBtn.dataset.replyMessage=m.id;replyBtn.textContent='Reply';actions.appendChild(replyBtn);const forwardBtn=document.createElement('button');forwardBtn.type='button';forwardBtn.className='messenger-reply-btn';forwardBtn.dataset.forwardMessage=m.id;forwardBtn.textContent='Forward';actions.appendChild(forwardBtn);if(mine){const editBtn=document.createElement('button');editBtn.type='button';editBtn.className='messenger-reply-btn';editBtn.dataset.editMessage=m.id;editBtn.textContent='Edit';actions.appendChild(editBtn);const deleteBtn=document.createElement('button');deleteBtn.type='button';deleteBtn.className='messenger-reply-btn';deleteBtn.dataset.deleteMessage=m.id;deleteBtn.textContent='Delete';actions.appendChild(deleteBtn)}el.appendChild(actions);
   const {data:reactions}=await supabase.from('messenger_message_reactions').select('emoji,user_id').eq('message_id',m.id);if(reactions?.length){const summary=document.createElement('small');summary.className='messenger-reaction-summary';summary.textContent=[...new Set(reactions.map(x=>x.emoji))].map(e=>e+' '+reactions.filter(x=>x.emoji===e).length).join('  ');el.appendChild(summary)}
-  const time=document.createElement('time');time.textContent=dateLabel(m.created_at)+(mine?' · Sent':'');el.appendChild(time);box.appendChild(el);box.scrollTop=box.scrollHeight;
+  const time=document.createElement('time');const seen=mine&&!state.isGroup&&state.peerReadAt&&new Date(state.peerReadAt)>=new Date(m.created_at);time.textContent=dateLabel(m.created_at)+(mine?(seen?' · Seen':' · Sent'):'');el.appendChild(time);box.appendChild(el);box.scrollTop=box.scrollHeight;
  }
  async function loadMessages(){
   const box=$m('messengerMessages');box.innerHTML='<p class="muted">Loading messages…</p>';
   const {data,error}=await supabase.from('messenger_messages').select('id,conversation_id,sender_id,body,created_at,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,duration_ms,reply_to_message_id').eq('conversation_id',state.activeId).order('created_at',{ascending:true}).limit(200);
-  if(error){box.innerHTML='';notice('Unable to load messages: '+error.message);return}
+  if(error){box.innerHTML='';notice('Unable to load messages: '+error.message);return}state.peerReadAt=null;if(!state.isGroup){const {data:peerMember}=await supabase.from('messenger_conversation_members').select('last_read_at').eq('conversation_id',state.activeId).neq('user_id',user.id).maybeSingle();state.peerReadAt=peerMember?.last_read_at||null}
   box.innerHTML='';for(const message of (data||[])){await appendMessage(message)}if(!data?.length)box.innerHTML='<p class="muted" data-empty-messages style="text-align:center">This is the beginning of your conversation.</p>';
  }
  async function sendMessage(event){
